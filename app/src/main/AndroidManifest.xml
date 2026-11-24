@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.google.android.GoogleCamera" />
+        <package android:name="com.google.android.apps.photos" />
+    </queries>
+    <application android:name=".CameraApp" android:allowBackup="false"
+        android:label="Pixel Camera Dynamic" android:description="@string/module_description"
+        android:theme="@style/AppTheme" android:icon="@drawable/ic_camera" android:supportsRtl="true">
+        <activity android:name=".ui.MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

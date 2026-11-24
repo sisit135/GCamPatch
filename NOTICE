@@ -1,0 +1,24 @@
+GCamPatch builds Pixel Camera Dynamic. The module source is licensed under
+the GNU General Public License, version 3 only. See LICENSE.
+
+discover-ads-filter by hxreborn
+https://github.com/hxreborn/discover-ads-filter
+Source revision b8ffea825eb6cf1c9f17796db11243d85353fcd2, GPLv3.
+Modified in November 2026. The module adapts the starter structure, Compose
+theme, and framework settings flow. The adaptation uses its own package,
+system typography, a Camera dashboard, and a Camera-specific Xposed scope.
+
+Pixel-Camera by Akshayykadam
+https://github.com/Akshayykadam/Pixel-Camera
+Source revision 78c08f9efb86a938f3b216161cd9626f34c9231b, GPLv3.
+Adapted through 2026-11-24. The module ports selected patches to Xposed and
+discovers hook targets with DexKit. The adaptation adds exact-key policies,
+feature switches, and support for running on the original signed package.
+
+DexKit 2.3.0 by LuckyPray
+https://github.com/LuckyPray/DexKit/tree/2.3.0
+The native Core is LGPLv3. The rest of DexKit uses Apache 2.0. See LICENSES.
+
+libxposed API and service, AndroidX/Compose, Kotlin/Coroutines, and the
+Gradle wrapper retain their Apache 2.0 terms. JUnit 4 is a test dependency
+under EPL 1.0. Dependencies retain their upstream notices.

@@ -1,0 +1,4 @@
+-keep class dev.pixelcamera.dynamic.CameraModule { *; }
+-keep class * implements io.github.libxposed.api.XposedInterface$Hooker { *; }
+-dontwarn io.github.libxposed.api.**
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations

@@ -1,0 +1,17 @@
+/.gradle/
+/.kotlin/
+/local.properties
+**/build/
+*.iml
+/.idea/
+
+# Auxiliary folders of this managed workspace.
+/pixel-camera-dynamic/
+/pixel-camera-dynamic-review/
+/work/
+/shared/
+/scratch/
+/library-files/
+/.agents/
+/.aws/
+/.codex/

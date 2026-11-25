@@ -14,6 +14,9 @@ Source revision 78c08f9efb86a938f3b216161cd9626f34c9231b, GPLv3.
 Adapted through 2026-11-24. The module ports selected patches to Xposed and
 discovers hook targets with DexKit. The adaptation adds exact-key policies,
 feature switches, and support for running on the original signed package.
+The video bitrate and stabilization port follows revision
+10b75fab7c4036a836061d3619aea1a9c0845bec. It adds codec and camera capability
+checks and locates the recorder and CameraPipe hooks at runtime.
 
 DexKit 2.3.0 by LuckyPray
 https://github.com/LuckyPray/DexKit/tree/2.3.0

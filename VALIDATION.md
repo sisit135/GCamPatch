@@ -1,5 +1,11 @@
 # Validation
 
+## 2026-11-24 video controls
+
+- DexKit 2.3.0 built for Linux resolved the encoder constructor and CameraPipe request factory on both stock builds `69481630` and `69703284`. Reflection used JVM stubs.
+- `testDebugUnitTest lintDebug assembleDebug` passed with twelve JVM tests. Lint reports framework reflection in the stabilization hook.
+- Recording on a Pixel and verification of saved bitrates, AV1 compatibility, and stabilization remain pending.
+
 ## 2026-11-24 test build
 
 - The tester confirmed that the **AV1** option appeared under **Video format** on GrapheneOS with Camera `10.4.117.936816638.14` (build `69481630`) after resolving a code-injection block. Saved-file codec and HDR fallback checks are pending.

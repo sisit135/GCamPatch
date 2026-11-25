@@ -23,6 +23,8 @@ import dev.pixelcamera.dynamic.discovery.PackageDiagnostics
 import dev.pixelcamera.dynamic.discovery.DynamicResolver
 import dev.pixelcamera.dynamic.patch.FlagPolicy
 import dev.pixelcamera.dynamic.patch.JpegQuality
+import dev.pixelcamera.dynamic.patch.VideoBitrate
+import dev.pixelcamera.dynamic.patch.VideoStabilization
 import dev.pixelcamera.dynamic.ui.theme.PixelCameraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,7 +98,17 @@ private fun CameraScreen(app: CameraApp) {
                                     app.set(feature.id, it); revision++
                                 }
                             }
-                            JpegQualityCard(app.jpegQuality()) {
+                            ChoiceCard("Video bitrate", VideoBitrate.entries,
+                                VideoBitrate.from(app.prefs.getString(VideoBitrate.KEY, null)), VideoBitrate::label) {
+                                app.setVideoOption(VideoBitrate.KEY, it.name)
+                                revision++
+                            }
+                            ChoiceCard("Video stabilization", VideoStabilization.entries,
+                                VideoStabilization.from(app.prefs.getString(VideoStabilization.KEY, null)), VideoStabilization::label) {
+                                app.setVideoOption(VideoStabilization.KEY, it.name)
+                                revision++
+                            }
+                            ChoiceCard("JPEG quality", JpegQuality.entries, app.jpegQuality(), JpegQuality::label) {
                                 app.setJpegQuality(it)
                                 revision++
                             }
@@ -146,18 +158,17 @@ private fun CameraScreen(app: CameraApp) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun JpegQualityCard(quality: JpegQuality, onSelect: (JpegQuality) -> Unit) {
+private fun <T> ChoiceCard(title: String, options: List<T>, selection: T, label: (T) -> String, onSelect: (T) -> Unit) {
     Card(shape = MaterialTheme.shapes.extraLarge) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("JPEG quality", style = MaterialTheme.typography.titleMedium)
-            Text("Higher quality can increase photo file size.", style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                JpegQuality.entries.forEachIndexed { index, option ->
+                options.forEachIndexed { index, option ->
                     SegmentedButton(
-                        selected = quality == option,
+                        selected = selection == option,
                         onClick = { onSelect(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index, JpegQuality.entries.size),
-                    ) { Text(option.label) }
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    ) { Text(label(option)) }
                 }
             }
         }

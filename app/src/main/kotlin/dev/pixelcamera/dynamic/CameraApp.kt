@@ -9,6 +9,8 @@ import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import dev.pixelcamera.dynamic.patch.FlagPolicy
 import dev.pixelcamera.dynamic.patch.JpegQuality
+import dev.pixelcamera.dynamic.patch.VideoBitrate
+import dev.pixelcamera.dynamic.patch.VideoStabilization
 
 class CameraApp : Application(), XposedServiceHelper.OnServiceListener {
     var connected by mutableStateOf(false)
@@ -39,6 +41,11 @@ class CameraApp : Application(), XposedServiceHelper.OnServiceListener {
         runCatching { sync() }.onFailure { connected = false }
     }
 
+    fun setVideoOption(key: String, value: String) {
+        prefs.edit().putString(key, value).apply()
+        runCatching { sync() }.onFailure { connected = false }
+    }
+
     private fun sync() {
         val remote = service?.getRemotePreferences(GROUP) ?: return
         val edit = remote.edit()
@@ -46,6 +53,8 @@ class CameraApp : Application(), XposedServiceHelper.OnServiceListener {
         FlagPolicy.features.forEach { edit.putBoolean(it.id, enabled(it.id)) }
         edit.putBoolean(BRIGHTNESS, enabled(BRIGHTNESS))
         edit.putInt(JpegQuality.KEY, jpegQuality().percent)
+        edit.putString(VideoBitrate.KEY, prefs.getString(VideoBitrate.KEY, VideoBitrate.STOCK.name))
+        edit.putString(VideoStabilization.KEY, prefs.getString(VideoStabilization.KEY, VideoStabilization.STANDARD.name))
         check(edit.commit()) { "Remote preference sync failed" }
     }
     companion object {

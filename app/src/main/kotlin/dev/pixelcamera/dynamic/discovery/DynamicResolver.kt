@@ -96,6 +96,33 @@ object DynamicResolver {
         candidates.singleOrNull()?.getMethodInstance(loader)
     }
 
+    fun videoEncoder(apks: List<String>, loader: ClassLoader): Constructor<*>? = withDex(apks) { bridges ->
+        bridges.values.flatMap { bridge ->
+            bridge.findMethod {
+                matcher {
+                    name("<init>")
+                    paramCount(10, 20)
+                    usingEqStrings("bitrate", "capture-rate", "color-format")
+                    addInvoke("Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V")
+                    addInvoke("Landroid/media/MediaCodec;->configure(Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I)V")
+                }
+            }
+        }.singleOrNull()?.getConstructorInstance(loader)
+    }
+
+    fun videoRequestFactory(apks: List<String>, loader: ClassLoader): Method? = withDex(apks) { bridges ->
+        val builder = "Landroid/hardware/camera2/CaptureRequest\$Builder;"
+        bridges.values.flatMap { bridge ->
+            bridge.findMethod {
+                matcher {
+                    usingEqStrings("CXCP#createCaptureRequest-")
+                    addInvoke("Landroid/hardware/camera2/CameraDevice;->createCaptureRequest(I)$builder")
+                    addInvoke("${builder}->build()Landroid/hardware/camera2/CaptureRequest;")
+                }
+            }
+        }.singleOrNull()?.getMethodInstance(loader)
+    }
+
     fun proDragCallbacks(apks: List<String>, loader: ClassLoader, focusLabel: Int, focusSlider: Int): Map<String, Method> =
         withDex(apks) { bridges ->
             val gesture = bridges.values.flatMap { bridge ->

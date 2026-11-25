@@ -20,6 +20,9 @@ The module uses DexKit to discover hooks in the original signed Camera APK at ru
 | Native Tomte/Halide/grain changes | Not ported; separate symbol/ABI strategy required |
 | AV1 video format picker | **Done and validated on device**. The tester confirmed that AV1 appears in **Video format** on GrapheneOS with Camera 10.4.117 (build `69481630`). |
 | AV1 recording | Saved-file codec and HDR fallback verification pending. |
+| Video bitrate | Stock, High and Ultra presets for the matched camcorder encoder. The bitrate stays within the encoder range and at or above stock. QP limits apply when the encoder advertises support. |
+| Video stabilization | Standard, OIS only and Off in the module dashboard. Overrides apply to CameraPipe recording-template requests and use the active camera's advertised stabilization modes. |
+| True 50 MP capture | Stock app controls and sensor-mode requests traced. Device and lens support still need verification. |
 | Max display brightness | Module toggle overrides the viewfinder brightness setter. The preference lives in the module UI. |
 | JPEG quality and denoise | The dashboard sets Camera2 and Gcam JPEG quality to 98% or 100%. Stock is the default. Denoise tuning is pending. |
 | HDR/neural model options | Per-device policies pending |
@@ -41,6 +44,18 @@ Both stock settings XML layouts define **Video format** (`pref_codec_format`) wi
 The upstream Morphe patch on 11.1 returns true for both flag prefixes at the bytecode reader. GCamBoost applies the same two exact flag overrides on supported Pixel 8 and 9 models, including Camera 10.4. Both rely on Camera's own encoder check. This module resolves the readers with DexKit and also checks the first registered AV1 encoder before overriding the flags. [Morphe AV1 patch](https://github.com/Akshayykadam/Pixel-Camera/blob/78c08f9efb86a938f3b216161cd9626f34c9231b/morphe-patches/patches/src/main/kotlin/app/morphe/patches/pixelcamera/video/Av1VideoEncodingPatch.kt) · [GCamBoost v1.4.1](https://github.com/klab7/GCamBoost/releases/tag/141-1.4.1)
 
 The tester reported that the picker worked on GrapheneOS after resolving a dynamic code injection block.
+
+## Video bitrate and stabilization
+
+On Camera 10.4 build `69481630`, the encoder is `qmf` and the request factory is `rx.b`. On 11.1 build `69703284`, they are `uuy` and `th.a`. The encoder matcher combines the bitrate, capture-rate and color-format strings with the MediaCodec configure call. The request factory matcher combines the CameraPipe trace string with the Camera2 request creation and build calls.
+
+High targets 35 Mbps at 1080p, 70 Mbps at 4K30, and 100 Mbps at 4K60. Ultra targets 50, 110, and 150 Mbps. The module clamps the requested increase to the active codec's advertised range. Stabilization uses the framework CameraDeviceImpl to associate each recording request with its camera ID. The upstream standalone patch also overrides camcorder session parameters. Device testing is pending for recording requests and saved files. [Upstream video controls](https://github.com/Akshayykadam/Pixel-Camera/tree/10b75fab7c4036a836061d3619aea1a9c0845bec#key-features-unlocked)
+
+## True 50 MP
+
+The upstream app patch changes the visibility of the resolution control and skips the Pro-device resolution reset. In the stock 11.1 APK, `rdb.C` writes the fallback resolution selection and disables the resolution control. The method itself operates on app state. Both stock builds query the maximum-resolution stream map and have a Camera2 capture path that sets `SENSOR_PIXEL_MODE` to maximum resolution. The app can request that mode when the camera exposes it. The camera HAL and sensor determine which per-camera stream sizes and combinations can be configured.
+
+The upstream audit attributes non-Pro behavior to `android.permission.CAMERA_HEADLESS_SYSTEM_SERVICE`. Neither inspected stock base manifest requests that permission. The DEX and manifests provide no evidence that this named permission gates 50 MP. To confirm true capture on a device, record the active camera ID, maximum-resolution JPEG and RAW sizes, the returned capture result's sensor pixel mode, and the saved image dimensions. [Upstream 50 MP audit](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/CAMERA_ROOT_CAUSE_FIXES_AND_AUDIT.md#18-issue-18-true-50mp-full-resolution-capture-on-pro-devices--device-gating-v109) · [Android Camera2 sensor pixel mode](https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#SENSOR_PIXEL_MODE)
 
 ## Validation limits
 

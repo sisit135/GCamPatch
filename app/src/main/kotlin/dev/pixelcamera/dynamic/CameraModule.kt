@@ -12,6 +12,9 @@ import dev.pixelcamera.dynamic.discovery.TargetCache
 import dev.pixelcamera.dynamic.discovery.keyField
 import dev.pixelcamera.dynamic.patch.FlagPolicy
 import dev.pixelcamera.dynamic.patch.JpegQuality
+import dev.pixelcamera.dynamic.patch.VideoBitrate
+import dev.pixelcamera.dynamic.patch.VideoHooks
+import dev.pixelcamera.dynamic.patch.VideoStabilization
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
@@ -43,6 +46,15 @@ class CameraModule : XposedModule() {
     }
     private fun install(context: Context, loader: ClassLoader, preferences: SharedPreferences) {
         val apks = listOf(context.applicationInfo.sourceDir) + context.applicationInfo.splitSourceDirs.orEmpty()
+        val video = VideoHooks(this, preferences)
+        if (VideoBitrate.from(preferences.getString(VideoBitrate.KEY, null)) != VideoBitrate.STOCK) {
+            runCatching { video.installBitrate(apks, loader) }
+                .onFailure { Log.w(TAG, "Video bitrate discovery/install failed", it) }
+        }
+        if (VideoStabilization.from(preferences.getString(VideoStabilization.KEY, null)) != VideoStabilization.STANDARD) {
+            runCatching { video.installStabilization(context, apks, loader) }
+                .onFailure { Log.w(TAG, "Video stabilization discovery/install failed", it) }
+        }
         if (preferences.getBoolean(CameraApp.BRIGHTNESS, false)) {
             runCatching {
                 val setter = DynamicResolver.brightnessSetter(apks, loader)

@@ -2,30 +2,21 @@
 
 The module uses DexKit to discover hooks in the original signed Camera APK at runtime.
 
-| Upstream area | Status / remaining work |
-| --- | --- |
-| Boolean feature readers | Structural DexKit discovery implemented; target-device validation required |
-| Looks eligibility/enablement/onboarding | Exact-key overrides implemented |
-| Pro availability / focus / shutter / ISO / CCT | Exact-key overrides plus live dragging for ISO, shutter speed and manual focus |
-| Creator granite / biotite / mica / slate / basalt | Exact-key overrides and seven Creator availability getters implemented |
-| Quick access | Exact-key overrides implemented; custom controls/resources not ported |
-| Real Looks manager/state/UI providers | Not ported; discover construction and implementation types |
-| Extra Looks and selection callbacks | Not ported; discover factories and call relationships |
-| Portrait and TPU routing | Original paths preserved; clone fallback intentionally excluded |
-| Motion / Lasagna | Stock behavior preserved; no clone-specific disabling |
-| Save to Project | Stock IPC retained; compatible Photos RPC service still required |
-| Provider identity/checks | Original authorities and signature checks preserved |
-| RAW dimensions and photo saving fixes | Not ported; device capture negotiation evidence required |
-| 10x zoom controls | Not ported; discover entry factories and UI integration |
-| Native Tomte/Halide/grain changes | Not ported; separate symbol/ABI strategy required |
-| AV1 video format picker | **Done and validated on device**. The tester confirmed that AV1 appears in **Video format** on GrapheneOS with Camera 10.4.117 (build `69481630`). |
-| AV1 recording | Saved-file codec and HDR fallback verification pending. |
-| Video bitrate | Stock, High and Ultra presets for the matched camcorder encoder. The bitrate stays within the encoder range and at or above stock. QP limits apply when the encoder advertises support. |
-| Video stabilization | Standard, OIS only and Off in the module dashboard. Overrides apply to CameraPipe recording-template requests and use the active camera's advertised stabilization modes. |
-| True 50 MP capture | Stock app controls and sensor-mode requests traced. Device and lens support still need verification. |
-| Max display brightness | Module toggle overrides the viewfinder brightness setter. The preference lives in the module UI. |
-| JPEG quality and denoise | The dashboard sets Camera2 and Gcam JPEG quality to 98% or 100%. Stock is the default. Denoise tuning is pending. |
-| HDR/neural model options | Per-device policies pending |
+| Feature | Status | Progress and remaining work |
+| --- | --- | --- |
+| Pro controls | **Working** | User-reported. Includes availability overrides and live dragging for ISO, shutter speed and manual focus. |
+| AV1 format picker | **Validated on device** | AV1 appears under **Video format** on GrapheneOS with Camera 10.4.117 (build `69481630`). |
+| AV1 recording | **WIP** | Verify the saved codec and HDR fallback. |
+| Camera Looks | **WIP** | Flag overrides are in place. Port the manager, UI providers, and preview and capture processing. |
+| Creator Suite | **WIP** | Flag overrides and seven availability getters are in place. Verify the tools individually. |
+| Quick Access | **WIP** | Flag overrides are in place. Custom controls and UI integration remain. |
+| Video bitrate | **WIP** | Stock, High and Ultra are in the module dashboard. Verify saved bitrates and port the in-Camera settings entry. |
+| Video stabilization | **WIP** | Standard, OIS only and Off are implemented for CameraPipe recording requests. Verify on-device. |
+| Maximum viewfinder brightness | **WIP** | Setter hook implemented. Verify viewfinder transitions and restore behavior. |
+| JPEG quality and denoise | **WIP** | Camera2 and Gcam JPEG quality overrides implemented. Verify saved JPEGs and port denoise tuning. |
+| Save to Project | **Blocked** | Requires a compatible Photos RPC service. |
+| Native Looks and Tomte Grain | **Statically traced** | Frame metadata matches on 10.4 and 11.1. The grain finalizer matches only on the inspected 11.1 build. [Version guards and hook plan](TOMTE.md) |
+| 10× zoom, photo-saving fixes and HDR/model options | **Backlog** | Requires target-specific discovery and validation. |
 
 ## Add a patch
 
@@ -47,15 +38,9 @@ The tester reported that the picker worked on GrapheneOS after resolving a dynam
 
 ## Video bitrate and stabilization
 
-On Camera 10.4 build `69481630`, the encoder is `qmf` and the request factory is `rx.b`. On 11.1 build `69703284`, they are `uuy` and `th.a`. The encoder matcher combines the bitrate, capture-rate and color-format strings with the MediaCodec configure call. The request factory matcher combines the CameraPipe trace string with the Camera2 request creation and build calls.
+On Camera 10.4 build `69481630`, the encoder is `qmf` and the request factory is `rx.b`. On 11.1 build `69703284`, they are `uuy` and `th.a`. The encoder matcher combines the bitrate, capture-rate and color-format strings with the MediaCodec configure call. The module's initial port adjusts the format passed to that call within the matched constructor. Upstream changes the original bitrate write. The controls are in the module dashboard. The request factory matcher combines the CameraPipe trace string with the Camera2 request creation and build calls.
 
 High targets 35 Mbps at 1080p, 70 Mbps at 4K30, and 100 Mbps at 4K60. Ultra targets 50, 110, and 150 Mbps. The module clamps the requested increase to the active codec's advertised range. Stabilization uses the framework CameraDeviceImpl to associate each recording request with its camera ID. The upstream standalone patch also overrides camcorder session parameters. Device testing is pending for recording requests and saved files. [Upstream video controls](https://github.com/Akshayykadam/Pixel-Camera/tree/10b75fab7c4036a836061d3619aea1a9c0845bec#key-features-unlocked)
-
-## True 50 MP
-
-The upstream app patch changes the visibility of the resolution control and skips the Pro-device resolution reset. In the stock 11.1 APK, `rdb.C` writes the fallback resolution selection and disables the resolution control. The method itself operates on app state. Both stock builds query the maximum-resolution stream map and have a Camera2 capture path that sets `SENSOR_PIXEL_MODE` to maximum resolution. The app can request that mode when the camera exposes it. The camera HAL and sensor determine which per-camera stream sizes and combinations can be configured.
-
-The upstream audit attributes non-Pro behavior to `android.permission.CAMERA_HEADLESS_SYSTEM_SERVICE`. Neither inspected stock base manifest requests that permission. The DEX and manifests provide no evidence that this named permission gates 50 MP. To confirm true capture on a device, record the active camera ID, maximum-resolution JPEG and RAW sizes, the returned capture result's sensor pixel mode, and the saved image dimensions. [Upstream 50 MP audit](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/CAMERA_ROOT_CAUSE_FIXES_AND_AUDIT.md#18-issue-18-true-50mp-full-resolution-capture-on-pro-devices--device-gating-v109) · [Android Camera2 sensor pixel mode](https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#SENSOR_PIXEL_MODE)
 
 ## Validation limits
 
@@ -70,4 +55,4 @@ Static inspection found the flag readers `ksf.q(kps)` and `ksf.x(kps)`. Seven st
 | Camera2 JPEG quality | `pbe.a()`, `vaz(CaptureRequest.Key, Object)` | The provider reads `CaptureRequest.JPEG_QUALITY`, boxes it as a byte, and calls the option constructor. The constructor override is scoped to that provider and key. |
 | Gcam JPEG quality | `JpgEncodeOptions()`, `JpgEncodeOptions.b(int)` | Calls into the named JNI allocator and JPEG quality setter identify the two Java wrappers. |
 
-Live Pro sliders and saved JPEG quality still need device validation. JVM tests cover policy isolation, inherited and ambiguous key fields, reader-family selection and cache invalidation.
+Pro controls are user-reported working. Saved JPEG quality still needs device validation. JVM tests cover policy isolation, inherited and ambiguous key fields, reader-family selection and cache invalidation.

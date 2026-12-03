@@ -1,0 +1,40 @@
+# Native Looks and Tomte Grain
+
+## Version and device guard
+
+Use the installed `com.google.android.GoogleCamera` package's `PackageInfo.longVersionCode` to select a verified target profile. Report `versionName` in diagnostics. Pixel 8 and 9 currently receive 10.x from Play according to the tester, so 10.x is the initial target on those devices. A device model or major version alone cannot establish which code or assets are installed.
+
+| Inspected build | Plan for the installed APK |
+| --- | --- |
+| 10.4.117.936816638.14 (`69481630`) | Probe native Look metadata and preview independently. Leave Tomte Grain unavailable. The loader exits on a constant empty filename, and the 11.1 finalizer has no match. The 11.1 `sauce_natural_label`, `grain_controls` and `grain_slider` resource anchors are absent from this base. |
+| 11.1.040.982810059.19 (`69703284`) | Probe the same Look path and the native grain loader and finalizer. Require both grain targets, the configured readable asset, and a successful finalizer on that device before offering a grain toggle outside diagnostics. |
+| Other builds | Run read-only discovery and keep each unverified feature unavailable. Add a profile once that build's code and asset path have been checked. |
+
+For each feature, require unique semantic matches on the installed APKs, including the relevant caller relationships and signatures. Check grain asset availability through Camera's own `AssetManager.openFd` using its resolved configuration value. The download bundle can contain splits that Play omits on a particular device. Keep proposed switches off by default and report the reason when a feature is unavailable.
+
+## How the processing works
+
+**Native Halide.** Google Camera passes the Look type and `aura`, `caps` and `extra` tuning vectors through `TomteMetadata` as it submits HDR+ frames. Upstream identifies `RunLearnableLinearSpaceTonalProcessing`, `GlobalTonemap` and `ApplyContrastBoost` as native tone and color processing. The three names and `tomte_tonemap.cc` are present in the stock 10.4 `libgcastartup.so` read-only data. Camera also writes a Look type into `ShotParams`. The pinned upstream patch forces that separate field to `0` because it reports changed exposure targets and lost short frames at nonzero values. Its saved image combines per-frame metadata with a separate 8-bit `libpropatcher` grading pass. [Upstream teardown](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/pixel-camera-looks-research/RESEARCH.md#c-native-image-processing-layer) · [Pinned implementation](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/smali_patches/TomteInitHelper.smali#L5269-L5280) · [Raster source](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/jni/propatcher/propatcher.c#L526-L541)
+
+**Tomte Grain.** On 11.1, the stock loader checks an injected Boolean, reads `camera.sauce_grain_model_asset_name`, and opens the asset. It passes the file descriptor, offset, length and live Gcam handle to `nativeInitializeTomteGrainFromOpenFile(IJJJ)V`, then closes the asset. The saved-image finalizer has its own Boolean check and hands Gcam, the writable `InterleavedWriteViewU8` and `ShotMetadata` to `FilmGrainJni.applyTomteImageFinalizer(JJJ)Z`. The initializer returns `void`, so a call alone gives no delegate status. The pinned upstream source enables the stock startup loader's Boolean, but its helper's manual initializer exits immediately because `isGrainEnabled()` returns `false`. The optional noise-table grain in `libpropatcher` is a separate effect. [Pinned Morphe patch](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/morphe-patches/patches/src/main/kotlin/app/morphe/patches/pixelcamera/looks/CameraLooksPatch.kt#L535-L633) · [Helper grain switch](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/smali_patches/TomteInitHelper.smali#L2478-L2484) · [Raster grain source](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/jni/propatcher/propatcher.c#L531-L580)
+
+Both download bundles contain arm64 `libgcastartup.so` in `startup_jni_split_module.apk` and LookNet assets in `all_in_feature_module_*`. The 10.4 `hdrplus_asset_module_p25.apk` contains `eclipse_v1_tomte_film_basic.tflite.uncompressed`, whose graph uses built-in TensorFlow Lite operators. The 11.1 `hdrplus_asset_module_p26.apk` contains the uncompressed `3cdbac706c98421a96e16fdbfd97a35f.tflite.uncompressed` asset named by its stock config. Its entire graph is one `edgetpu-custom-op-2` node, which requires a runtime that can execute that operator. The 11.1 native library identifies `applyTomteImageFinalizer` in its dynamic string table. Installed splits, delegate compatibility and output still require device checks. [10.4 bundle](https://apkpure.net/google-camera/com.google.android.GoogleCamera/download/10.4.117.936816638.14) · [11.1 bundle](https://www.malavida.com/en/soft/google-camera/android/download)
+
+## DexKit matcher evidence
+
+Host DexKit 2.3.0 queries on the two stock base APKs returned one candidate for each listed method. The finalizer returned zero on 10.4. The names below record the results for these two builds.
+
+| Target | 10.4 (`69481630`) | 11.1 (`69703284`) | Stable matcher |
+| --- | --- | --- | --- |
+| Frame metadata | `jbz.o` | `mtt.q` | Exact `AddPayloadFrame`, 11 parameters and `void` return, the `NativeHdrPlusAndroidInterface.nativeAddPayloadFrame` call, and the `TomteMetadata_type_set` call directly or through a typed wrapper. Validate the three vector writes as well. |
+| Shot parameters | `jbz.J` | `mtt.K` | Returns `ShotParams` and calls `GcamModuleJNI.ShotParams_tomte_type_set`. Observe the stock value. |
+| Grain loader | `izf.run` | `mqs.a` | Exact `TomteGrain#initialize`, zero parameters, calls to `AssetManager.openFd` and `NativeHdrPlusInterface.nativeInitializeTomteGrainFromOpenFile(IJJJ)V`. |
+| Grain finalizer | No match | `ndf.a` | Exact `TomteImageFinalizer#finalize`, takes `(InterleavedWriteViewU8, ShotMetadata)`, returns `void`, and calls `FilmGrainJni.applyTomteImageFinalizer(JJJ)Z`. Two stock callers reach this wrapper on 11.1. |
+| Preview display | `pcs.o` | `SurfaceControlBufferFlinger.d` | Calls the named `SurfaceControlBufferFlinger.nativeDisplayBuffer` JNI method with a `HardwareBuffer`. The 11.1 call adds a trailing `long` and its Java wrapper returns `boolean`. |
+
+## Hook order and validation
+
+1. Add read-only diagnostics for installed version, Looks eligibility and a live Photo-mode `TomteMetadata` submission. On 11.1, also record the model name, asset-open status, grain gate and whether the stock finalizer reports success. Report counts and statuses without logging raw native handles. Check which stock Looks UI providers and resources are present before exposing selection on each build.
+2. Enable one Look for a standard Photo capture through the frame metadata route. Bind selection to the active shot or session and keep stock `ShotParams` and capture requests. Compare saved Original and Look JPEGs from a repeatable scene. Check highlight retention, successful saves, latency and rapid switching between Looks before exposing a picker more widely.
+3. On the verified 11.1 profile, exercise the stock grain loader once per live Gcam instance and allow the stock finalizer to run once on its existing path. Keep the file descriptor scoped to the stock call. Compare grain off and on with the same Look, target, lighting and exposure. Confirm the finalizer result, visible texture, successful saves and a clean reopen of Camera on the tested device.
+4. Qualify preview independently. Verify the `HardwareBuffer` display path on-device, including buffer format, usage and synchronization, before changing pixels. Start with normal Photo and grade at most once per displayed frame. [Upstream standalone preview hook](https://github.com/Akshayykadam/Pixel-Camera/blob/10b75fab7c4036a836061d3619aea1a9c0845bec/build_and_patch_pixelcamera.py#L4856-L4883)

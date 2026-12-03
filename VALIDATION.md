@@ -1,5 +1,25 @@
 # Validation
 
+## 2026-12-03 Pixel 9 on GrapheneOS
+
+| Device and app | Reported value |
+| --- | --- |
+| Device | Google Pixel 9 (`tokay`) |
+| OS | GrapheneOS, Android 17 |
+| Build fingerprint | `google/tokay/tokay:17/CP4A.261105.040.A1/2026111801:user/release-keys` |
+| Camera package | `com.google.android.GoogleCamera` |
+| Camera version | `10.4.117.936816638.14` (`versionCode` `69481630`) |
+| SDK levels | `minSdk` 37, `targetSdk` 37 |
+| Installed | Jul 2, 2026 at 1:27 PM |
+| Updated | Nov 24, 2026 at 4:26 AM |
+
+| Feature | Device result |
+| --- | --- |
+| Pro controls | Tester confirmed working. |
+| AV1 | Tester confirmed working. Verification of the saved video codec and HDR fallback is pending. |
+| Video bitrate | Verification of saved recordings with `ffprobe` is pending. |
+| JPEG quality | Verification of saved JPEGs with ImageMagick is pending. |
+
 ## 2026-11-24 video controls
 
 - DexKit 2.3.0 built for Linux resolved the encoder constructor and CameraPipe request factory on both stock builds `69481630` and `69703284`. Reflection used JVM stubs.
